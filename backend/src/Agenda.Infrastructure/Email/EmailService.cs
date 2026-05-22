@@ -35,12 +35,21 @@ public class EmailService : IEmailService
         };
         message.Body = bodyBuilder.ToMessageBody();
 
+        var host = emailSettings["Host"] ?? "mailhog";
+        var port = int.Parse(emailSettings["Port"] ?? "1025");
+        var username = emailSettings["Username"];
+        var password = emailSettings["Password"];
+        var enableSsl = bool.TryParse(emailSettings["EnableSsl"], out var ssl) && ssl;
+
+        var socketOptions = enableSsl
+            ? MailKit.Security.SecureSocketOptions.StartTls
+            : MailKit.Security.SecureSocketOptions.None;
+
         using var client = new SmtpClient();
-        await client.ConnectAsync(
-            emailSettings["Host"] ?? "mailhog",
-            int.Parse(emailSettings["Port"] ?? "1025"),
-            MailKit.Security.SecureSocketOptions.None,
-            cancellationToken);
+        await client.ConnectAsync(host, port, socketOptions, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+            await client.AuthenticateAsync(username, password, cancellationToken);
 
         await client.SendAsync(message, cancellationToken);
         await client.DisconnectAsync(true, cancellationToken);
