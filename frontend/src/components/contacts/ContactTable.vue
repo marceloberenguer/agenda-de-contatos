@@ -20,7 +20,7 @@
         <div class="contact-name">
           <Avatar :label="getInitials(data)" shape="circle" class="contact-avatar" />
           <div class="name-block">
-            <span class="full-name">{{ data.name }}<span v-if="data.lastName"> {{ data.lastName }}</span></span>
+            <span class="full-name">{{ displayName(data) }}</span>
           </div>
         </div>
       </template>
@@ -85,6 +85,7 @@ const props = defineProps<{
   contacts: Contact[]
   loading: boolean
   selection?: Contact[]
+  sortMode?: 'name' | 'lastName'
 }>()
 
 const emit = defineEmits<{
@@ -98,9 +99,16 @@ const localSelection = computed({
   set: (val) => emit('update:selection', val),
 })
 
+function displayName(contact: Contact): string {
+  if (!contact.lastName) return contact.name
+  return props.sortMode === 'lastName'
+    ? `${contact.lastName}, ${contact.name}`
+    : `${contact.name} ${contact.lastName}`
+}
+
 function getInitials(contact: Contact): string {
   const first = contact.name[0] ?? ''
-  const last = contact.lastName?.[0] ?? contact.name.split(' ')[1]?.[0] ?? ''
+  const last = contact.lastName?.[0] ?? ''
   return (first + last).toUpperCase()
 }
 

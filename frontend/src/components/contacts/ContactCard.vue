@@ -9,7 +9,7 @@
         </div>
       </div>
     </template>
-    <template #title>{{ contact.name }}</template>
+    <template #title>{{ displayName }}</template>
     <template #content>
       <div class="card-info">
         <div class="info-row">
@@ -36,20 +36,27 @@ import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import type { Contact } from '@/types/contact'
 
-const props = defineProps<{ contact: Contact }>()
+const props = defineProps<{
+  contact: Contact
+  sortMode?: 'name' | 'lastName'
+}>()
 defineEmits<{
   (e: 'edit', contact: Contact): void
   (e: 'delete', contact: Contact): void
 }>()
 
-const initials = computed(() =>
-  props.contact.name
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase(),
-)
+const initials = computed(() => {
+  const first = props.contact.name[0] ?? ''
+  const last = props.contact.lastName?.[0] ?? ''
+  return (first + last).toUpperCase()
+})
+
+const displayName = computed(() => {
+  if (!props.contact.lastName) return props.contact.name
+  return props.sortMode === 'lastName'
+    ? `${props.contact.lastName}, ${props.contact.name}`
+    : `${props.contact.name} ${props.contact.lastName}`
+})
 </script>
 
 <style scoped>

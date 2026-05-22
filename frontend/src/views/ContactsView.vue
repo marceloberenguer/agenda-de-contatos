@@ -108,6 +108,7 @@
             <ContactTable
               :contacts="filteredContacts"
               :loading="store.loading"
+              :sort-mode="sortMode"
               v-model:selection="selectedContacts"
               @edit="openEdit"
               @delete="confirmDelete"
@@ -119,6 +120,7 @@
               v-for="contact in filteredContacts"
               :key="contact.id"
               :contact="contact"
+              :sort-mode="sortMode"
               @edit="openEdit"
               @delete="confirmDelete"
             />
