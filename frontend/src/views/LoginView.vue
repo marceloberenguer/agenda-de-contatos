@@ -49,9 +49,7 @@
 
             <!-- Social login buttons -->
             <div v-if="!isRegister" class="social-buttons">
-              <!-- Google -->
               <Button
-                v-if="googleClientId"
                 class="social-btn google-btn"
                 :loading="socialLoading === 'google'"
                 :disabled="!!socialLoading"
@@ -70,9 +68,7 @@
                 Entrar com Google
               </Button>
 
-              <!-- Facebook -->
               <Button
-                v-if="facebookAppId"
                 class="social-btn facebook-btn"
                 :loading="socialLoading === 'facebook'"
                 :disabled="!!socialLoading"
@@ -112,6 +108,7 @@ import Password from 'primevue/password'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Divider from 'primevue/divider'
+import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/authStore'
 
 declare global {
@@ -138,6 +135,7 @@ declare global {
 
 const auth = useAuthStore()
 const router = useRouter()
+const toast = useToast()
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 const facebookAppId = import.meta.env.VITE_FACEBOOK_APP_ID as string
@@ -197,8 +195,14 @@ async function handleGoogleCredential(response: { credential: string }) {
 }
 
 function loginWithGoogle() {
-  if (!window.google) return
-  // Re-initialize with callback pointing to our handler and prompt
+  if (!googleClientId) {
+    toast.add({ severity: 'warn', summary: 'Não configurado', detail: 'Login com Google não está habilitado neste ambiente. Configure VITE_GOOGLE_CLIENT_ID.', life: 5000 })
+    return
+  }
+  if (!window.google) {
+    toast.add({ severity: 'warn', summary: 'Aguarde', detail: 'SDK do Google ainda está carregando, tente novamente em instantes.', life: 4000 })
+    return
+  }
   window.google.accounts.id.initialize({
     client_id: googleClientId,
     callback: handleGoogleCredential,
@@ -208,6 +212,10 @@ function loginWithGoogle() {
 }
 
 function loginWithFacebook() {
+  if (!facebookAppId) {
+    toast.add({ severity: 'warn', summary: 'Não configurado', detail: 'Login com Facebook não está habilitado neste ambiente. Configure VITE_FACEBOOK_APP_ID.', life: 5000 })
+    return
+  }
   if (!window.FB) {
     authError.value = 'SDK do Facebook ainda está carregando, tente em instantes.'
     return

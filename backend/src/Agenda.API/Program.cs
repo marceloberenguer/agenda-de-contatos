@@ -1,7 +1,9 @@
 using System.Text;
 using Agenda.API.Middleware;
 using Agenda.Application;
+using Agenda.Application.Interfaces;
 using Agenda.Infrastructure;
+using Agenda.Infrastructure.Data;
 using Agenda.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -82,8 +84,12 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AgendaDbContext>();
+    var db      = scope.ServiceProvider.GetRequiredService<AgendaDbContext>();
+    var hasher  = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    var logger  = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DataSeeder");
+
     await db.Database.EnsureCreatedAsync();
+    await DataSeeder.SeedAsync(db, hasher, logger);
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
