@@ -1,0 +1,105 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: agenda_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: agenda_db
+      MYSQL_USER: agenda_user
+      MYSQL_PASSWORD: agenda_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - agenda_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: agenda_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - agenda_net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: agenda_mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - agenda_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: agenda_backend
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Server=mysql;Port=3306;Database=agenda_db;User=agenda_user;Password=agenda_pass;CharSet=utf8mb4;
+      - JwtSettings__Secret=TROQUE_POR_UMA_CHAVE_SECRETA_DE_256_BITS_OU_MAIS_AQUI
+      - JwtSettings__Issuer=AgendaAPI
+      - JwtSettings__Audience=AgendaClient
+      - JwtSettings__ExpirationHours=8
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+      - EmailSettings__Host=mailhog
+      - EmailSettings__Port=1025
+      - EmailSettings__FromAddress=noreply@agenda.com
+      - EmailSettings__FromName=Agenda de Contatos
+      - App__FrontendUrl=http://localhost:8080
+      - Cors__AllowedOrigins=http://localhost:5173,http://localhost:8080,http://frontend:80
+    ports:
+      - "5001:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    networks:
+      - agenda_net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: agenda_frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - agenda_net
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  rabbitmq_data:
+
+networks:
+  agenda_net:
+    driver: bridge

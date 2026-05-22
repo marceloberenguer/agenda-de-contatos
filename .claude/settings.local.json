@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(brew --version)",
+      "Bash(brew install *)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Bash(npm --version)",
+      "Bash(curl -s http://localhost:5001/swagger/v1/swagger.json)",
+      "Bash(curl -s -o /dev/null -w \"Frontend HTTP status: %{http_code}\" http://localhost:8080)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('Swagger OK -', d['info']['title'], d['info']['version']\\)\")",
+      "Bash(curl -s -o /dev/null -w \"Frontend: %{http_code}\" http://localhost:8080)",
+      "Bash(curl -s -X POST http://localhost:5001/api/auth/register -H 'Content-Type: application/json' -d '{\"username\":\"marcelo\",\"email\":\"berenguer.marcelo@gmail.com\",\"password\":\"Agend@1\"}')",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s -X POST http://localhost:5001/api/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"berenguer.marcelo@gmail.com\",\"password\":\"Agend@1\"}')",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5001/api/auth/forgot-password -X POST -H \"Content-Type: application/json\" -d '{\"email\":\"test@test.com\"}')",
+      "Bash(xargs cat -n)",
+      "Bash(curl -s -o /dev/null -w \"Backend: %{http_code}\\\\n\" http://localhost:5001/api/contacts -H \"Authorization: Bearer test\")",
+      "Bash(curl -s -o /dev/null -w \"Backend: %{http_code}\\\\n\" -X POST http://localhost:5001/api/auth/social -H \"Content-Type: application/json\" -d '{\"provider\":\"google\",\"token\":\"fake\"}')",
+      "Bash(gh auth *)",
+      "Bash(gh api *)",
+      "Bash(git --version)",
+      "Bash(gh --version)",
+      "Bash(git init *)",
+      "Bash(git config *)",
+      "Bash(git add *)",
+      "Bash(git rm *)",
+      "Bash(git commit -m ' *)"
+    ]
+  }
+}

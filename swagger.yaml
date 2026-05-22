@@ -1,0 +1,453 @@
+openapi: 3.0.3
+info:
+  title: Agenda API
+  description: |
+    API RESTful para gerenciamento de contatos (agenda) com autenticação JWT.
+
+    ## Autenticação
+    Utilize o endpoint `/api/auth/login` para obter um token JWT.
+    Em seguida, clique em **Authorize** e informe: `Bearer {seu_token}`
+
+    ## Regras de Negócio
+    - **Nome** e **Telefone** são obrigatórios
+    - **E-mail** é opcional, mas quando informado deve ser válido
+    - **Telefone** deve seguir o formato: `+DDI DDD Número` (ex: `+55 81 99999-8888`)
+    - **Nome**, **E-mail** e **Telefone** são únicos — não podem ser reutilizados por outros contatos
+    - A exclusão é **soft delete** (o registro é marcado como inativo, não removido fisicamente)
+  version: 1.0.0
+  contact:
+    name: Dev Team
+    email: dev@agenda.com
+
+servers:
+  - url: http://localhost:5000/api
+    description: Desenvolvimento local
+  - url: http://localhost:8080/api
+    description: Docker Compose
+
+tags:
+  - name: Auth
+    description: Autenticação e registro de usuários
+  - name: Contacts
+    description: Gerenciamento de contatos da agenda
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Informe o token JWT obtido em /auth/login"
+
+  schemas:
+    ContactDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        name:
+          type: string
+          example: "João da Silva"
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: "joao@email.com"
+        phone:
+          type: string
+          example: "+55 81 99999-8888"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+
+    CreateContactCommand:
+      type: object
+      required:
+        - name
+        - phone
+      properties:
+        name:
+          type: string
+          maxLength: 150
+          example: "João da Silva"
+          description: "Obrigatório. Nome completo do contato."
+        phone:
+          type: string
+          example: "+55 81 99999-8888"
+          description: "Obrigatório. Formato: +DDI DDD Número (ex: +55 81 99999-8888)"
+          pattern: '^\+\d{1,3} \d{2} \d{4,5}-\d{4}$'
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: "joao@email.com"
+          description: "Opcional. Quando informado, deve ser um e-mail válido."
+
+    UpdateContactCommand:
+      type: object
+      required:
+        - name
+        - phone
+      properties:
+        name:
+          type: string
+          maxLength: 150
+          example: "João da Silva Atualizado"
+        phone:
+          type: string
+          example: "+55 81 98888-7777"
+          pattern: '^\+\d{1,3} \d{2} \d{4,5}-\d{4}$'
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: "joao.novo@email.com"
+
+    RegisterRequestDto:
+      type: object
+      required:
+        - username
+        - email
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: "joaosilva"
+        email:
+          type: string
+          format: email
+          example: "joao@email.com"
+        password:
+          type: string
+          format: password
+          minLength: 6
+          example: "Senha@123"
+
+    LoginRequestDto:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "joao@email.com"
+        password:
+          type: string
+          format: password
+          example: "Senha@123"
+
+    AuthResponseDto:
+      type: object
+      properties:
+        token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        username:
+          type: string
+          example: "joaosilva"
+        email:
+          type: string
+          example: "joao@email.com"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T18:30:00Z"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            name: ["Nome é obrigatório."]
+            phone: ["Telefone inválido. Use o formato: +55 81 99999-8888"]
+
+    BusinessErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            name: ["Nome já está em uso."]
+
+    NotFoundResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Contact with key '3fa85f64-5717-4562-b3fc-2c963f66afa6' was not found."
+
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Registrar novo usuário
+      description: Cria uma nova conta de usuário e retorna o token JWT.
+      operationId: authRegister
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestDto'
+      responses:
+        '201':
+          description: Usuário criado com sucesso. Token JWT retornado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseDto'
+        '400':
+          description: Regra de negócio violada (e-mail ou username já em uso).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessErrorResponse'
+        '422':
+          description: Dados inválidos (validação falhou).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Autenticar usuário
+      description: Realiza login e retorna o token JWT para uso nas demais rotas.
+      operationId: authLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestDto'
+      responses:
+        '200':
+          description: Autenticado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseDto'
+        '400':
+          description: Credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessErrorResponse'
+        '422':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /contacts:
+    get:
+      tags:
+        - Contacts
+      summary: Listar contatos
+      description: Retorna todos os contatos ativos. Suporta busca por nome, telefone ou e-mail via parâmetro `search`.
+      operationId: contactsGetAll
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Termo de busca (filtra por nome, telefone ou e-mail)
+          schema:
+            type: string
+            example: "João"
+      responses:
+        '200':
+          description: Lista de contatos retornada com sucesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactDto'
+        '401':
+          description: Não autenticado. Token JWT ausente ou inválido.
+
+    post:
+      tags:
+        - Contacts
+      summary: Criar contato
+      description: |
+        Cria um novo contato na agenda.
+        - Nome e Telefone são obrigatórios
+        - E-mail é opcional
+        - Nome, E-mail e Telefone não podem ser duplicados
+        - Telefone deve seguir: +DDI DDD Número (ex: +55 81 99999-8888)
+      operationId: contactsCreate
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContactCommand'
+      responses:
+        '201':
+          description: Contato criado com sucesso.
+          headers:
+            Location:
+              description: URL do contato criado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactDto'
+        '400':
+          description: Regra de negócio violada (campo duplicado).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessErrorResponse'
+        '401':
+          description: Não autenticado.
+        '422':
+          description: Dados inválidos (formato de telefone, e-mail, campos obrigatórios).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /contacts/{id}:
+    get:
+      tags:
+        - Contacts
+      summary: Buscar contato por ID
+      operationId: contactsGetById
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      responses:
+        '200':
+          description: Contato encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactDto'
+        '401':
+          description: Não autenticado.
+        '404':
+          description: Contato não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundResponse'
+
+    put:
+      tags:
+        - Contacts
+      summary: Atualizar contato
+      description: |
+        Atualiza todos os campos de um contato existente.
+        Qualquer campo pode ser editado. As mesmas regras de unicidade e validação do `POST` se aplicam,
+        excluindo o próprio contato da verificação de duplicidade.
+      operationId: contactsUpdate
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactCommand'
+      responses:
+        '200':
+          description: Contato atualizado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactDto'
+        '400':
+          description: Regra de negócio violada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessErrorResponse'
+        '401':
+          description: Não autenticado.
+        '404':
+          description: Contato não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundResponse'
+        '422':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+    delete:
+      tags:
+        - Contacts
+      summary: Remover contato
+      description: Remove o contato via soft delete (marca como inativo, mantendo o histórico).
+      operationId: contactsDelete
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      responses:
+        '204':
+          description: Contato removido com sucesso (sem corpo de resposta).
+        '401':
+          description: Não autenticado.
+        '404':
+          description: Contato não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundResponse'

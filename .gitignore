@@ -1,0 +1,31 @@
+# ── Docker ──────────────────────────────────────────────
+.docker/
+
+# ── .NET / Backend ──────────────────────────────────────
+backend/**/bin/
+backend/**/obj/
+backend/**/*.user
+backend/**/.vs/
+backend/**/appsettings.Development.json
+*.nupkg
+
+# ── Node / Frontend ──────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# ── IDEs ─────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Claude Code ──────────────────────────────────────────
+.claude/
+
+# ── Logs ─────────────────────────────────────────────────
+*.log
+logs/
